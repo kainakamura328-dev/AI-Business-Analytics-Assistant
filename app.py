@@ -6,6 +6,7 @@ from sklearn.linear_model import LinearRegression
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 from io import BytesIO
+from groq import Groq
 
 # ============================================================
 # 📊 AI BUSINESS ANALYTICS ASSISTANT
