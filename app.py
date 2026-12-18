@@ -3,18 +3,20 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 import plotly.express as px
+import requests
+import json
 
 from sklearn.linear_model import LinearRegression
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 from io import BytesIO
-from groq import Groq
 
 
 # ============================================================
 # AI BUSINESS ANALYTICS ASSISTANT
 # Developed & Maintained by James Collins
 # Original project attribution: Tehmina Anwar
+# Generative AI: Cloudflare Workers AI
 # ============================================================
 
 st.set_page_config(
@@ -68,7 +70,6 @@ if uploaded_file is None:
     )
 
     try:
-
         df = pd.read_csv("sample_data.csv")
 
     except FileNotFoundError:
@@ -83,7 +84,6 @@ if uploaded_file is None:
 else:
 
     try:
-
         df = load_data(uploaded_file)
 
     except Exception as e:
@@ -126,20 +126,9 @@ for col in text_columns:
 
 c1, c2, c3 = st.columns(3)
 
-c1.metric(
-    "Original Rows",
-    original_rows
-)
-
-c2.metric(
-    "Clean Rows",
-    len(df)
-)
-
-c3.metric(
-    "Duplicates Removed",
-    duplicates
-)
+c1.metric("Original Rows", original_rows)
+c2.metric("Clean Rows", len(df))
+c3.metric("Duplicates Removed", duplicates)
 
 
 # ---------------- DATA PREVIEW ----------------
@@ -160,9 +149,7 @@ if "Date" not in df.columns or "Sales" not in df.columns:
         "❌ Dataset must contain Date and Sales columns."
     )
 
-    st.info(
-        "Required columns: Date, Sales"
-    )
+    st.info("Required columns: Date, Sales")
 
     st.stop()
 
@@ -220,11 +207,8 @@ average_sales = (
 )
 
 if "Profit" in df.columns:
-
     total_profit = df["Profit"].sum()
-
 else:
-
     total_profit = 0
 
 
@@ -234,25 +218,10 @@ st.header("📌 Business Overview")
 
 c1, c2, c3, c4 = st.columns(4)
 
-c1.metric(
-    "💰 Total Sales",
-    f"{total_sales:,.0f}"
-)
-
-c2.metric(
-    "📦 Total Orders",
-    f"{total_orders:,}"
-)
-
-c3.metric(
-    "📈 Average Sales",
-    f"{average_sales:,.0f}"
-)
-
-c4.metric(
-    "💵 Total Profit",
-    f"{total_profit:,.0f}"
-)
+c1.metric("💰 Total Sales", f"{total_sales:,.0f}")
+c2.metric("📦 Total Orders", f"{total_orders:,}")
+c3.metric("📈 Average Sales", f"{average_sales:,.0f}")
+c4.metric("💵 Total Profit", f"{total_profit:,.0f}")
 
 st.divider()
 
@@ -291,10 +260,7 @@ if "Product" in df.columns:
         df.groupby("Product")["Sales"]
         .sum()
         .reset_index()
-        .sort_values(
-            "Sales",
-            ascending=False
-        )
+        .sort_values("Sales", ascending=False)
     )
 
     fig = px.bar(
@@ -304,10 +270,7 @@ if "Product" in df.columns:
         title="Sales by Product"
     )
 
-    st.plotly_chart(
-        fig,
-        width="stretch"
-    )
+    st.plotly_chart(fig, width="stretch")
 
 
 # ---------------- CATEGORY ANALYSIS ----------------
@@ -329,10 +292,7 @@ if "Category" in df.columns:
         title="Sales Distribution by Category"
     )
 
-    st.plotly_chart(
-        fig,
-        width="stretch"
-    )
+    st.plotly_chart(fig, width="stretch")
 
 
 # ---------------- REGION ANALYSIS ----------------
@@ -345,10 +305,7 @@ if "Region" in df.columns:
         df.groupby("Region")["Sales"]
         .sum()
         .reset_index()
-        .sort_values(
-            "Sales",
-            ascending=False
-        )
+        .sort_values("Sales", ascending=False)
     )
 
     fig = px.bar(
@@ -358,10 +315,7 @@ if "Region" in df.columns:
         title="Sales by Region"
     )
 
-    st.plotly_chart(
-        fig,
-        width="stretch"
-    )
+    st.plotly_chart(fig, width="stretch")
 
 
 # ---------------- SALES PREDICTION ----------------
@@ -382,11 +336,9 @@ daily_sales["Day_Number"] = np.arange(
 if len(daily_sales) >= 2:
 
     X = daily_sales[["Day_Number"]]
-
     y = daily_sales["Sales"]
 
     model = LinearRegression()
-
     model.fit(X, y)
 
     future_days = 7
@@ -398,24 +350,18 @@ if len(daily_sales) >= 2:
         last_day + future_days + 1
     ).reshape(-1, 1)
 
-    predictions = model.predict(
-        future_X
-    )
+    predictions = model.predict(future_X)
 
     prediction_df = pd.DataFrame({
 
-        "Future Day": range(
-            1,
-            future_days + 1
-        ),
+        "Future Day": range(1, future_days + 1),
 
         "Predicted Sales": predictions
 
     })
 
     prediction_df["Predicted Sales"] = (
-        prediction_df["Predicted Sales"]
-        .clip(lower=0)
+        prediction_df["Predicted Sales"].clip(lower=0)
     )
 
     st.dataframe(
@@ -431,10 +377,7 @@ if len(daily_sales) >= 2:
         title="Next 7 Days Sales Prediction"
     )
 
-    st.plotly_chart(
-        fig,
-        width="stretch"
-    )
+    st.plotly_chart(fig, width="stretch")
 
 else:
 
@@ -457,8 +400,7 @@ insights.append(
 if "Product" in df.columns:
 
     product_totals = (
-        df.groupby("Product")["Sales"]
-        .sum()
+        df.groupby("Product")["Sales"].sum()
     )
 
     if not product_totals.empty:
@@ -476,8 +418,7 @@ if "Product" in df.columns:
 if "Category" in df.columns:
 
     category_totals = (
-        df.groupby("Category")["Sales"]
-        .sum()
+        df.groupby("Category")["Sales"].sum()
     )
 
     if not category_totals.empty:
@@ -492,8 +433,7 @@ if "Category" in df.columns:
 if "Region" in df.columns:
 
     region_totals = (
-        df.groupby("Region")["Sales"]
-        .sum()
+        df.groupby("Region")["Sales"].sum()
     )
 
     if not region_totals.empty:
@@ -508,7 +448,6 @@ if "Region" in df.columns:
 if len(monthly_sales) >= 2:
 
     first_sales = monthly_sales.iloc[0]["Sales"]
-
     last_sales = monthly_sales.iloc[-1]["Sales"]
 
     if last_sales > first_sales:
@@ -531,18 +470,142 @@ if len(monthly_sales) >= 2:
 
 
 for insight in insights:
-
     st.success(insight)
 
 
-# ---------------- GENERATIVE AI BUSINESS ASSISTANT ----------------
+# ============================================================
+# CLOUDFLARE WORKERS AI CONFIGURATION
+# ============================================================
 
-st.header("🤖 Generative AI Business Assistant")
+CLOUDFLARE_MODEL = "@cf/openai/gpt-oss-120b"
 
-st.caption(
-    "Ask questions in English or Korean about your business data."
+CLOUDFLARE_API_URL = (
+    "https://api.cloudflare.com/client/v4/accounts/"
+    "{account_id}/ai/v1/chat/completions"
 )
 
+
+def get_cloudflare_credentials():
+
+    try:
+
+        account_id = st.secrets.get(
+            "CLOUDFLARE_ACCOUNT_ID",
+            ""
+        )
+
+        api_token = st.secrets.get(
+            "CLOUDFLARE_API_TOKEN",
+            ""
+        )
+
+        return account_id, api_token
+
+    except Exception:
+
+        return "", ""
+
+
+def call_cloudflare_ai(messages):
+
+    account_id, api_token = get_cloudflare_credentials()
+
+    if not account_id or not api_token:
+
+        raise ValueError(
+            "Cloudflare Account ID or API Token is missing "
+            "from Streamlit Secrets."
+        )
+
+    url = CLOUDFLARE_API_URL.format(
+        account_id=account_id
+    )
+
+    headers = {
+
+        "Authorization": f"Bearer {api_token}",
+
+        "Content-Type": "application/json"
+
+    }
+
+    payload = {
+
+        "model": CLOUDFLARE_MODEL,
+
+        "messages": messages,
+
+        "temperature": 0.2,
+
+        "max_tokens": 1200
+
+    }
+
+    response = requests.post(
+        url,
+        headers=headers,
+        json=payload,
+        timeout=90
+    )
+
+    if response.status_code != 200:
+
+        try:
+            error_data = response.json()
+
+            error_message = json.dumps(
+                error_data,
+                ensure_ascii=False
+            )[:1500]
+
+        except ValueError:
+
+            error_message = response.text[:1500]
+
+        raise RuntimeError(
+            f"Cloudflare API returned HTTP "
+            f"{response.status_code}: {error_message}"
+        )
+
+    result = response.json()
+
+    if not result.get("success", True):
+
+        raise RuntimeError(
+            "Cloudflare reported an unsuccessful AI request: "
+            + json.dumps(
+                result.get("errors", []),
+                ensure_ascii=False
+            )
+        )
+
+    choices = result.get("choices", [])
+
+    if choices:
+
+        answer = (
+            choices[0]
+            .get("message", {})
+            .get("content", "")
+        )
+
+    else:
+
+        answer = (
+            result.get("result", {})
+            .get("response", "")
+        )
+
+    if not answer:
+
+        raise RuntimeError(
+            "Cloudflare returned an empty AI response."
+        )
+
+    return answer
+
+
+# ---------------- BUILD DATA CONTEXT ----------------
 
 def build_ai_context():
 
@@ -617,51 +680,59 @@ def build_ai_context():
     return context
 
 
-# ---------------- GROQ CONFIGURATION ----------------
+# ============================================================
+# GENERATIVE AI BUSINESS ASSISTANT
+# ============================================================
 
-try:
+st.header("🤖 Generative AI Business Assistant")
 
-    groq_api_key = st.secrets.get(
-        "GROQ_API_KEY",
-        ""
-    )
+st.caption(
+    "Ask questions in English or Korean about your business data."
+)
 
-except Exception:
+account_id, api_token = get_cloudflare_credentials()
 
-    groq_api_key = ""
-
-
-if not groq_api_key:
+if not account_id or not api_token:
 
     st.warning(
-        "Generative AI is not configured. "
-        "Add GROQ_API_KEY to Streamlit Cloud Secrets."
+        "Cloudflare AI is not configured. "
+        "Check CLOUDFLARE_ACCOUNT_ID and "
+        "CLOUDFLARE_API_TOKEN in Streamlit Secrets."
     )
 
 else:
 
     st.info(
-        "The AI assistant analyzes aggregated information "
-        "from your currently loaded dataset."
+        "Connected configuration: Cloudflare Workers AI. "
+        "The assistant uses aggregated information from your dataset."
     )
 
     st.caption(
-        "Dataset summaries and questions are sent to Groq. "
+        "Dataset summaries and questions are sent to Cloudflare. "
         "Do not upload confidential or personally identifiable information."
     )
 
     if "ai_chat_history" not in st.session_state:
-
         st.session_state.ai_chat_history = []
 
+    # Session-level safety limit.
+    # This is not an account-wide Cloudflare billing limit.
+    if "ai_request_count" not in st.session_state:
+        st.session_state.ai_request_count = 0
+
+    MAX_SESSION_REQUESTS = 20
+
+    st.caption(
+        f"Session requests: "
+        f"{st.session_state.ai_request_count}/"
+        f"{MAX_SESSION_REQUESTS}"
+    )
 
     for message in st.session_state.ai_chat_history:
 
         with st.chat_message(message["role"]):
 
-            st.markdown(
-                message["content"]
-            )
+            st.markdown(message["content"])
 
 
     question = st.chat_input(
@@ -671,20 +742,28 @@ else:
 
     if question:
 
-        st.session_state.ai_chat_history.append({
+        if st.session_state.ai_request_count >= MAX_SESSION_REQUESTS:
 
-            "role": "user",
+            st.warning(
+                "The session request limit has been reached. "
+                "No further AI requests will be sent in this session."
+            )
 
-            "content": question
+        else:
 
-        })
+            st.session_state.ai_chat_history.append({
 
-        with st.chat_message("user"):
+                "role": "user",
 
-            st.markdown(question)
+                "content": question
+
+            })
+
+            with st.chat_message("user"):
+                st.markdown(question)
 
 
-        system_prompt = """
+            system_prompt = """
 You are a professional business intelligence
 and data analytics assistant.
 
@@ -700,86 +779,88 @@ Rules:
 6. Treat forecasts as estimates, not guaranteed results.
 7. Answer in the same language as the user's question.
 8. Use clear headings and concise explanations.
+9. Do not claim to have analyzed raw records that were not supplied.
 """
 
 
-        try:
+            try:
 
-            data_context = build_ai_context()
+                data_context = build_ai_context()
 
-            messages = [
+                messages = [
 
-                {
-                    "role": "system",
-                    "content": system_prompt
-                },
+                    {
+                        "role": "system",
+                        "content": system_prompt
+                    },
 
-                {
-                    "role": "system",
-                    "content": (
-                        "Business dataset summary:\n"
-                        + str(data_context)
-                    )
-                }
+                    {
+                        "role": "system",
+                        "content": (
+                            "Business dataset summary:\n"
+                            + json.dumps(
+                                data_context,
+                                ensure_ascii=False,
+                                default=str
+                            )
+                        )
+                    }
 
-            ]
+                ]
 
-            messages.extend(
-                st.session_state.ai_chat_history[-8:]
-            )
-
-
-            with st.chat_message("assistant"):
-
-                with st.spinner(
-                    "AI is analyzing your business data..."
-                ):
-
-                    client = Groq(
-                        api_key=groq_api_key,
-                        timeout=45.0
-                    )
-
-                    response = client.chat.completions.create(
-
-                        model="openai/gpt-oss-120b",
-
-                        messages=messages,
-
-                        temperature=0.2,
-
-                        max_tokens=1200
-
-                    )
-
-                    answer = (
-                        response.choices[0].message.content
-                        or "The AI returned an empty response."
-                    )
-
-                    st.markdown(answer)
+                messages.extend(
+                    st.session_state.ai_chat_history[-8:]
+                )
 
 
-            st.session_state.ai_chat_history.append({
+                with st.chat_message("assistant"):
 
-                "role": "assistant",
+                    with st.spinner(
+                        "Cloudflare AI is analyzing your business data..."
+                    ):
 
-                "content": answer
+                        answer = call_cloudflare_ai(messages)
 
-            })
+                        st.markdown(answer)
 
 
-        except Exception as e:
+                st.session_state.ai_chat_history.append({
 
-            st.error(
-                "The AI request could not be completed. "
-                "Check your API key, model availability "
-                "and usage limits."
-            )
+                    "role": "assistant",
 
-            st.caption(
-                f"Technical details: {type(e).__name__}: {e}"
-            )
+                    "content": answer
+
+                })
+
+                st.session_state.ai_request_count += 1
+
+
+            except requests.exceptions.Timeout:
+
+                st.error(
+                    "Cloudflare AI request timed out. "
+                    "Please try again later."
+                )
+
+            except requests.exceptions.RequestException as e:
+
+                st.error(
+                    "Could not connect to Cloudflare AI."
+                )
+
+                st.caption(
+                    f"Technical details: {type(e).__name__}: {e}"
+                )
+
+            except Exception as e:
+
+                st.error(
+                    "The AI request could not be completed."
+                )
+
+                st.caption(
+                    f"Technical details: {type(e).__name__}: {e}"
+                )
 
 
     if st.button("🗑️ Clear AI Conversation"):
@@ -807,10 +888,7 @@ def generate_pdf():
 
     y = height - 50
 
-    pdf.setFont(
-        "Helvetica-Bold",
-        18
-    )
+    pdf.setFont("Helvetica-Bold", 18)
 
     pdf.drawString(
         50,
@@ -820,10 +898,7 @@ def generate_pdf():
 
     y -= 25
 
-    pdf.setFont(
-        "Helvetica",
-        11
-    )
+    pdf.setFont("Helvetica", 11)
 
     pdf.drawString(
         50,
@@ -865,10 +940,7 @@ def generate_pdf():
 
     y -= 40
 
-    pdf.setFont(
-        "Helvetica-Bold",
-        14
-    )
+    pdf.setFont("Helvetica-Bold", 14)
 
     pdf.drawString(
         50,
@@ -878,10 +950,7 @@ def generate_pdf():
 
     y -= 25
 
-    pdf.setFont(
-        "Helvetica",
-        10
-    )
+    pdf.setFont("Helvetica", 10)
 
     for insight in insights:
 
@@ -904,10 +973,7 @@ def generate_pdf():
 
             y = height - 50
 
-            pdf.setFont(
-                "Helvetica",
-                10
-            )
+            pdf.setFont("Helvetica", 10)
 
 
     pdf.save()
