@@ -1,16 +1,20 @@
+
 import streamlit as st
 import pandas as pd
 import numpy as np
 import plotly.express as px
+
 from sklearn.linear_model import LinearRegression
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 from io import BytesIO
 from groq import Groq
 
+
 # ============================================================
-# 📊 AI BUSINESS ANALYTICS ASSISTANT
-# 👩‍💻 Developed by: Tehmina Anwar
+# AI BUSINESS ANALYTICS ASSISTANT
+# Developed & Maintained by James Collins
+# Original project attribution: Tehmina Anwar
 # ============================================================
 
 st.set_page_config(
@@ -19,18 +23,23 @@ st.set_page_config(
     layout="wide"
 )
 
+
 # ---------------- HEADER ----------------
 
 st.title("📊 AI Business Analytics Assistant")
-st.markdown("### 👩‍💻 Developed by Tehmina Anwar")
+
+st.markdown(
+    "### 👨‍💻 Developed & Maintained by James Collins"
+)
 
 st.write(
     "Upload your business data and get automated analytics, "
     "visualizations, trend analysis, sales prediction and "
-    "business insights."
+    "AI-assisted business insights."
 )
 
 st.divider()
+
 
 # ---------------- SIDEBAR ----------------
 
@@ -41,35 +50,48 @@ uploaded_file = st.sidebar.file_uploader(
     type=["csv", "xlsx"]
 )
 
+
 # ---------------- LOAD DATA ----------------
 
 def load_data(file):
+
     if file.name.lower().endswith(".csv"):
         return pd.read_csv(file)
+
     return pd.read_excel(file)
 
 
 if uploaded_file is None:
 
-    st.info("📌 No file uploaded. Using sample_data.csv")
+    st.info(
+        "📌 No file uploaded. Using sample_data.csv"
+    )
 
     try:
+
         df = pd.read_csv("sample_data.csv")
 
     except FileNotFoundError:
+
         st.error(
             "❌ sample_data.csv not found. "
             "Please upload a CSV or Excel file."
         )
+
         st.stop()
 
 else:
 
     try:
+
         df = load_data(uploaded_file)
 
     except Exception as e:
-        st.error(f"❌ File could not be read: {e}")
+
+        st.error(
+            f"❌ File could not be read: {e}"
+        )
+
         st.stop()
 
 
@@ -88,13 +110,17 @@ numeric_columns = df.select_dtypes(
 ).columns
 
 for col in numeric_columns:
-    df[col] = df[col].fillna(df[col].median())
+
+    df[col] = df[col].fillna(
+        df[col].median()
+    )
 
 text_columns = df.select_dtypes(
     exclude=np.number
 ).columns
 
 for col in text_columns:
+
     df[col] = df[col].fillna("Unknown")
 
 
@@ -131,7 +157,7 @@ st.dataframe(
 if "Date" not in df.columns or "Sales" not in df.columns:
 
     st.error(
-        "❌ Dataset must contain at least 'Date' and 'Sales' columns."
+        "❌ Dataset must contain Date and Sales columns."
     )
 
     st.info(
@@ -148,9 +174,31 @@ df["Date"] = pd.to_datetime(
     errors="coerce"
 )
 
+df["Sales"] = pd.to_numeric(
+    df["Sales"],
+    errors="coerce"
+)
+
 df = df.dropna(
-    subset=["Date"]
+    subset=["Date", "Sales"]
 ).copy()
+
+if df.empty:
+
+    st.error(
+        "❌ No valid data remains after cleaning."
+    )
+
+    st.stop()
+
+
+if "Profit" in df.columns:
+
+    df["Profit"] = pd.to_numeric(
+        df["Profit"],
+        errors="coerce"
+    ).fillna(0)
+
 
 df["Month"] = (
     df["Date"]
@@ -172,8 +220,11 @@ average_sales = (
 )
 
 if "Profit" in df.columns:
+
     total_profit = df["Profit"].sum()
+
 else:
+
     total_profit = 0
 
 
@@ -331,6 +382,7 @@ daily_sales["Day_Number"] = np.arange(
 if len(daily_sales) >= 2:
 
     X = daily_sales[["Day_Number"]]
+
     y = daily_sales["Sales"]
 
     model = LinearRegression()
@@ -351,11 +403,14 @@ if len(daily_sales) >= 2:
     )
 
     prediction_df = pd.DataFrame({
+
         "Future Day": range(
             1,
             future_days + 1
         ),
+
         "Predicted Sales": predictions
+
     })
 
     prediction_df["Predicted Sales"] = (
@@ -388,14 +443,14 @@ else:
     )
 
 
-# ---------------- AI INSIGHTS ----------------
+# ---------------- AUTOMATED BUSINESS INSIGHTS ----------------
 
-st.header("🤖 AI-Generated Business Insights")
+st.header("📊 Automated Business Insights")
 
 insights = []
 
 insights.append(
-    f"💰 Total sales are {total_sales:,.0f}."
+    f"Total sales are {total_sales:,.2f}."
 )
 
 
@@ -406,15 +461,16 @@ if "Product" in df.columns:
         .sum()
     )
 
-    best_product = product_totals.idxmax()
+    if not product_totals.empty:
 
-    best_product_sales = product_totals.max()
+        best_product = product_totals.idxmax()
 
-    insights.append(
-        f"🏆 {best_product} is the best-performing "
-        f"product with sales of "
-        f"{best_product_sales:,.0f}."
-    )
+        best_product_sales = product_totals.max()
+
+        insights.append(
+            f"{best_product} is the best-performing product "
+            f"with sales of {best_product_sales:,.2f}."
+        )
 
 
 if "Category" in df.columns:
@@ -424,12 +480,13 @@ if "Category" in df.columns:
         .sum()
     )
 
-    best_category = category_totals.idxmax()
+    if not category_totals.empty:
 
-    insights.append(
-        f"📂 {best_category} is the "
-        f"top-performing category."
-    )
+        best_category = category_totals.idxmax()
+
+        insights.append(
+            f"{best_category} is the top-performing category."
+        )
 
 
 if "Region" in df.columns:
@@ -439,12 +496,13 @@ if "Region" in df.columns:
         .sum()
     )
 
-    best_region = region_totals.idxmax()
+    if not region_totals.empty:
 
-    insights.append(
-        f"🌍 {best_region} generated "
-        f"the highest sales."
-    )
+        best_region = region_totals.idxmax()
+
+        insights.append(
+            f"{best_region} generated the highest sales."
+        )
 
 
 if len(monthly_sales) >= 2:
@@ -456,114 +514,279 @@ if len(monthly_sales) >= 2:
     if last_sales > first_sales:
 
         insights.append(
-            "📈 Overall sales trend is increasing."
+            "Sales increased from the first to the latest month."
         )
 
     elif last_sales < first_sales:
 
         insights.append(
-            "📉 Overall sales trend is decreasing."
+            "Sales decreased from the first to the latest month."
         )
 
     else:
 
         insights.append(
-            "➡️ Sales are relatively stable."
+            "Sales were unchanged between the first and latest month."
         )
 
 
 for insight in insights:
+
     st.success(insight)
 
 
-# ---------------- NATURAL LANGUAGE QUERY ----------------
+# ---------------- GENERATIVE AI BUSINESS ASSISTANT ----------------
 
-st.header("💬 Ask Your Data")
+st.header("🤖 Generative AI Business Assistant")
 
-question = st.text_input(
-    "Ask a question about your data:",
-    placeholder="Example: Which product has the highest sales?"
+st.caption(
+    "Ask questions in English or Korean about your business data."
 )
 
 
-if question:
+def build_ai_context():
 
-    q = question.lower()
+    context = {
 
-    if (
-        "highest sales" in q
-        and "product" in q
-        and "Product" in df.columns
-    ):
+        "total_sales": float(total_sales),
 
-        result = (
-            df.groupby("Product")["Sales"]
-            .sum()
-            .idxmax()
+        "total_orders": int(total_orders),
+
+        "average_sales": float(average_sales),
+
+        "total_profit": float(total_profit),
+
+        "date_range": {
+
+            "start": str(
+                df["Date"].min().date()
+            ),
+
+            "end": str(
+                df["Date"].max().date()
+            )
+
+        },
+
+        "monthly_sales": monthly_sales.tail(12).to_dict(
+            orient="records"
         )
 
-        st.success(
-            f"🏆 Highest-selling product: {result}"
+    }
+
+    for column in ["Product", "Category", "Region"]:
+
+        if column in df.columns:
+
+            summary = (
+                df.groupby(column)["Sales"]
+                .sum()
+                .sort_values(ascending=False)
+                .head(10)
+            )
+
+            context[column.lower() + "_sales"] = {
+
+                str(key): float(value)
+
+                for key, value in summary.items()
+
+            }
+
+    numeric_summary = (
+
+        df.select_dtypes(include=np.number)
+
+        .describe()
+
+        .replace(
+            [np.inf, -np.inf],
+            np.nan
         )
 
+        .fillna(0)
 
-    elif (
-        "highest sales" in q
-        and "category" in q
-        and "Category" in df.columns
-    ):
+        .round(2)
 
-        result = (
-            df.groupby("Category")["Sales"]
-            .sum()
-            .idxmax()
-        )
+        .to_dict()
 
-        st.success(
-            f"📂 Highest-selling category: {result}"
-        )
+    )
+
+    context["numeric_summary"] = numeric_summary
+
+    return context
 
 
-    elif (
-        "highest sales" in q
-        and "region" in q
-        and "Region" in df.columns
-    ):
+# ---------------- GROQ CONFIGURATION ----------------
 
-        result = (
-            df.groupby("Region")["Sales"]
-            .sum()
-            .idxmax()
-        )
+try:
 
-        st.success(
-            f"🌍 Highest-sales region: {result}"
-        )
+    groq_api_key = st.secrets.get(
+        "GROQ_API_KEY",
+        ""
+    )
+
+except Exception:
+
+    groq_api_key = ""
 
 
-    elif "total sales" in q:
+if not groq_api_key:
 
-        st.success(
-            f"💰 Total sales: {total_sales:,.0f}"
-        )
+    st.warning(
+        "Generative AI is not configured. "
+        "Add GROQ_API_KEY to Streamlit Cloud Secrets."
+    )
+
+else:
+
+    st.info(
+        "The AI assistant analyzes aggregated information "
+        "from your currently loaded dataset."
+    )
+
+    st.caption(
+        "Dataset summaries and questions are sent to Groq. "
+        "Do not upload confidential or personally identifiable information."
+    )
+
+    if "ai_chat_history" not in st.session_state:
+
+        st.session_state.ai_chat_history = []
 
 
-    elif (
-        "total profit" in q
-        and "Profit" in df.columns
-    ):
+    for message in st.session_state.ai_chat_history:
 
-        st.success(
-            f"💵 Total profit: {total_profit:,.0f}"
-        )
+        with st.chat_message(message["role"]):
+
+            st.markdown(
+                message["content"]
+            )
 
 
-    else:
+    question = st.chat_input(
+        "Ask your business question..."
+    )
 
-        st.info(
-            "Try: 'Which product has the highest sales?' "
-            "or 'What are the total sales?'"
-        )
+
+    if question:
+
+        st.session_state.ai_chat_history.append({
+
+            "role": "user",
+
+            "content": question
+
+        })
+
+        with st.chat_message("user"):
+
+            st.markdown(question)
+
+
+        system_prompt = """
+You are a professional business intelligence
+and data analytics assistant.
+
+Analyze the supplied business dataset summary.
+
+Rules:
+
+1. Use only figures and information supplied in the dataset.
+2. Never invent business figures, products or categories.
+3. Distinguish verified observations from possible explanations.
+4. Give practical recommendations supported by the data.
+5. If information is insufficient, clearly say so.
+6. Treat forecasts as estimates, not guaranteed results.
+7. Answer in the same language as the user's question.
+8. Use clear headings and concise explanations.
+"""
+
+
+        try:
+
+            data_context = build_ai_context()
+
+            messages = [
+
+                {
+                    "role": "system",
+                    "content": system_prompt
+                },
+
+                {
+                    "role": "system",
+                    "content": (
+                        "Business dataset summary:\n"
+                        + str(data_context)
+                    )
+                }
+
+            ]
+
+            messages.extend(
+                st.session_state.ai_chat_history[-8:]
+            )
+
+
+            with st.chat_message("assistant"):
+
+                with st.spinner(
+                    "AI is analyzing your business data..."
+                ):
+
+                    client = Groq(
+                        api_key=groq_api_key,
+                        timeout=45.0
+                    )
+
+                    response = client.chat.completions.create(
+
+                        model="openai/gpt-oss-120b",
+
+                        messages=messages,
+
+                        temperature=0.2,
+
+                        max_tokens=1200
+
+                    )
+
+                    answer = (
+                        response.choices[0].message.content
+                        or "The AI returned an empty response."
+                    )
+
+                    st.markdown(answer)
+
+
+            st.session_state.ai_chat_history.append({
+
+                "role": "assistant",
+
+                "content": answer
+
+            })
+
+
+        except Exception as e:
+
+            st.error(
+                "The AI request could not be completed. "
+                "Check your API key, model availability "
+                "and usage limits."
+            )
+
+            st.caption(
+                f"Technical details: {type(e).__name__}: {e}"
+            )
+
+
+    if st.button("🗑️ Clear AI Conversation"):
+
+        st.session_state.ai_chat_history = []
+
+        st.rerun()
 
 
 # ---------------- PDF REPORT ----------------
@@ -605,7 +828,7 @@ def generate_pdf():
     pdf.drawString(
         50,
         y,
-        "Developed by Tehmina Anwar"
+        "Developed & Maintained by James Collins"
     )
 
     y -= 40
@@ -613,7 +836,7 @@ def generate_pdf():
     pdf.drawString(
         50,
         y,
-        f"Total Sales: {total_sales:,.0f}"
+        f"Total Sales: {total_sales:,.2f}"
     )
 
     y -= 25
@@ -629,7 +852,7 @@ def generate_pdf():
     pdf.drawString(
         50,
         y,
-        f"Average Sales: {average_sales:,.0f}"
+        f"Average Sales: {average_sales:,.2f}"
     )
 
     y -= 25
@@ -637,7 +860,7 @@ def generate_pdf():
     pdf.drawString(
         50,
         y,
-        f"Total Profit: {total_profit:,.0f}"
+        f"Total Profit: {total_profit:,.2f}"
     )
 
     y -= 40
@@ -662,16 +885,10 @@ def generate_pdf():
 
     for insight in insights:
 
-        clean_text = (
-            insight
-            .replace("💰", "")
-            .replace("🏆", "")
-            .replace("📂", "")
-            .replace("🌍", "")
-            .replace("📈", "")
-            .replace("📉", "")
-            .replace("➡️", "")
-        )
+        clean_text = insight.encode(
+            "ascii",
+            "ignore"
+        ).decode("ascii")
 
         pdf.drawString(
             50,
@@ -687,6 +904,12 @@ def generate_pdf():
 
             y = height - 50
 
+            pdf.setFont(
+                "Helvetica",
+                10
+            )
+
+
     pdf.save()
 
     buffer.seek(0)
@@ -697,11 +920,17 @@ def generate_pdf():
 pdf_file = generate_pdf()
 
 st.download_button(
+
     label="📥 Download PDF Report",
+
     data=pdf_file,
-    file_name="Tehmina_Anwar_Business_Analytics_Report.pdf",
+
+    file_name="James_Collins_Business_Analytics_Report.pdf",
+
     mime="application/pdf",
+
     width="stretch"
+
 )
 
 
@@ -711,9 +940,9 @@ st.divider()
 
 st.caption(
     "AI Business Analytics Assistant | "
-    "Python • Streamlit • Pandas • Machine Learning"
+    "Python • Streamlit • Pandas • Machine Learning • Generative AI"
 )
 
 st.caption(
-    "Developed by Tehmina Anwar"
+    "Developed & Maintained by James Collins"
 )
