@@ -278,9 +278,9 @@ Through this project, I gained practical experience in:
 
 ---
 
-## 👩‍💻 About Me
+## 👩‍💻 About the Developer
 
-### Tehmina Anwar
+### James Collins
 
 ** AI/ML Engineer | Python Developer**
 
